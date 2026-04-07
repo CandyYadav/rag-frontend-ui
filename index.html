@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MyToshika AI</title>
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Segoe UI", sans-serif;
+    }
+
+   body {
+        display: flex;
+        height: 100vh;
+        background: #242424; /* further lighter */
+        color: #f1f1f1;
+    }
+
+    .sidebar {
+        width: 260px;
+        background: #151515;
+        padding: 15px;
+        border-right: 1px solid #2a2a2a;
+    }
+
+    .new-chat {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #3a3a3a;
+        background: #202020;
+        color: #fff;
+        border-radius: 8px;
+        cursor: pointer;
+        margin-bottom: 15px;
+    }
+
+    .chat-list { list-style: none; }
+
+    .chat-list li {
+        padding: 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        color: #ccc;
+    }
+
+    .chat-list li:hover { background: #2a2a2a; }
+
+    .chat-list li.active {
+        background: #3a3a3a;
+        color: #fff;
+    }
+
+    .main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .header {
+        text-align: center;
+        padding: 15px;
+        border-bottom: 1px solid #2a2a2a;
+        font-size: 18px;
+        color: #ddd;
+    }
+
+    .chat-area {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .input-container {
+        padding: 15px;
+        border-top: 1px solid #2a2a2a;
+        display: flex;
+        justify-content: center;
+    }
+
+    .input-box {
+        width: 80%;
+        display: flex;
+        align-items: center;
+        background: #2a2a2a;
+        border-radius: 25px;
+        padding: 8px 12px;
+        gap: 10px;
+    }
+
+    .plus-btn {
+        font-size: 22px;
+        color: #aaa;
+        cursor: pointer;
+        padding: 5px 10px;
+    }
+
+    input[type="file"] { display: none; }
+
+    .input-box input[type="text"] {
+        flex: 1;
+        border: none;
+        background: transparent;
+        color: #fff;
+        outline: none;
+        font-size: 15px;
+        padding: 8px;
+    }
+
+    .send-btn {
+        background: #19c37d;
+        border: none;
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+
+    .send-btn svg {
+        fill: white;
+        width: 16px;
+        height: 16px;
+    }
+
+    .file-preview {
+        font-size: 12px;
+        color: #bbb;
+        margin-top: 5px;
+    }
+</style>
+</head>
+
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <button class="new-chat" onclick="startNewChat()">+ New Chat</button>
+
+    <ul class="chat-list" id="chatList"></ul>
+</div>
+
+<div class="main">
+
+<div class="header">MyToshika AI</div>
+
+<div class="chat-area" id="chatArea"></div>
+
+<div class="input-container">
+    <div class="input-box">
+
+        <label for="fileUpload" class="plus-btn">+</label>
+        <input type="file" id="fileUpload" onchange="handleFileUpload(event)">
+
+        <input type="text" id="inputBox" placeholder="Ask anything...">
+
+        <button class="send-btn" onclick="sendMessage()">
+            <svg viewBox="0 0 24 24">
+                <path d="M2 21l21-9L2 3v7l15 2-15 2z"/>
+            </svg>
+        </button>
+
+    </div>
+</div>
+
+</div>
+
+<script>
+const chatArea = document.getElementById("chatArea");
+const chatList = document.getElementById("chatList");
+let chatCounter = 1;
+
+function createMessage(text, type) {
+    const wrapper = document.createElement("div");
+
+    wrapper.style.display = "flex";
+    wrapper.style.margin = "8px 0";
+    wrapper.style.justifyContent = type === "user" ? "flex-end" : "flex-start";
+
+    const bubble = document.createElement("div");
+    bubble.innerText = text;
+    bubble.style.maxWidth = "60%";
+    bubble.style.padding = "10px 14px";
+    bubble.style.borderRadius = "12px";
+
+    if (type === "user") {
+        bubble.style.background = "#19c37d";
+        bubble.style.color = "#000";
+    } else {
+        bubble.style.background = "#3a3a3a";
+        bubble.style.color = "#fff";
+    }
+
+    wrapper.appendChild(bubble);
+    chatArea.appendChild(wrapper);
+
+    chatArea.scrollTop = chatArea.scrollHeight;
+
+    return bubble;
+}
+
+function startNewChat() {
+    chatArea.innerHTML = "";
+
+    const li = document.createElement("li");
+    li.innerText = "chat_" + Date.now();
+    li.classList.add("active");
+
+    const items = chatList.querySelectorAll("li");
+    items.forEach(i => i.classList.remove("active"));
+
+    chatList.appendChild(li);
+}
+
+function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const preview = document.createElement("div");
+    preview.className = "file-preview";
+    preview.innerText = "📎 " + file.name;
+
+    chatArea.appendChild(preview);
+    chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+// ENTER KEY FIX
+const inputBox = document.getElementById("inputBox");
+inputBox.addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+        e.preventDefault();
+        sendMessage();
+    }
+});
+
+async function sendMessage() {
+    const input = document.getElementById("inputBox");
+    const message = input.value.trim();
+    if (!message) return;
+
+    createMessage(message, "user");
+    input.value = "";
+
+    const botBubble = createMessage("", "bot");
+
+    try {
+        const response = await fetch("http://localhost:8182/api/ask/stream", {
+            method: "POST",
+            headers: { "Content-Type": "text/plain" },
+            body: message
+        });
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+
+        let result = "";
+
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            const chunk = decoder.decode(value, { stream: true });
+            const cleaned = chunk.replace(/data:/g, "").trim();
+
+            result += cleaned;
+            botBubble.innerText = result;
+
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+    } catch (err) {
+        botBubble.innerText = "Error calling API";
+    }
+}
+</script>
+
+</body>
+</html>
